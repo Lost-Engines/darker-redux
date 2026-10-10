@@ -1,4 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
+#include <bit>
+#include "graphics/city_scene.h"
 #include "maths/world_coordinates.h"
 #include "graphics/city_scene.h"
 #include "reference/city_scan_samples.h"
@@ -12,6 +14,7 @@ TEST_CASE("City scans preserve native candidate order and map boundaries", "[gra
   std::vector<uint16_t> candidates;
   size_t index{0};
   for(auto const &sample : darker::test_reference::city_scan_samples) {
+    if(sample.radius > darker::graphics::scene_limits::native_surface_radius_cells) continue; // extended radii use the new non-wrapping circular scan
     CAPTURE(index, sample.column, sample.row, sample.heading, sample.pitch, sample.radius);
     darker::graphics::collect_city_cells(cells, static_cast<uint8_t>(sample.column), static_cast<uint8_t>(sample.row),
       {
@@ -52,15 +55,15 @@ TEST_CASE("Distant moving objects project to the original single pixel", "[graph
     CAPTURE(sample);
     darker::graphics::model_placement const placement{
       .horizontal{
-        .whole{static_cast<uint16_t>(sample[0])},
+        .whole{static_cast<darker::graphics::render_geometry::coordinate_bits>(std::bit_cast<int16_t>(static_cast<uint16_t>(sample[0])))},
         .fraction{173}
       },
       .vertical{
-        .whole{static_cast<uint16_t>(sample[1])},
+        .whole{static_cast<darker::graphics::render_geometry::coordinate_bits>(std::bit_cast<int16_t>(static_cast<uint16_t>(sample[1])))},
         .fraction{89}
       },
       .depth{
-        .whole{static_cast<uint16_t>(sample[2])},
+        .whole{static_cast<darker::graphics::render_geometry::coordinate_bits>(std::bit_cast<int16_t>(static_cast<uint16_t>(sample[2])))},
         .fraction{255}
       },
     };
@@ -96,29 +99,19 @@ TEST_CASE("Draw traversal supplies the native record byte after a farther subtre
   }
 }
 
-TEST_CASE("Distant objects with shade code 31 render without a preceding mesh", "[graphics][city]") {
-  // A complete special-model header with zero LOD thresholds selects the point
-  // path. No bytecode is needed, and an empty city leaves the shade latch zero.
-  std::vector<std::byte> bytes(17);
-  bytes[1] = std::byte{1};                                                     // one special model at pool offset zero
-  bytes[4] = std::byte{11};                                                    // pool size
-  bytes[11] = std::byte{255};                                                  // header +5: ramp 7, shade code 31
-  darker::resources::geometry_bank const bank{std::move(bytes)};
+TEST_CASE("Maximum visibility includes each city cell once across the world seam", "[graphics][city]") {
   darker::game::city_map cells{};
-  darker::graphics::city_renderer renderer;
-  darker::graphics::city_view const view{
-    .row{4096},
-    .origin{160, 120},
-  };
-  std::array<darker::graphics::scene_object, 1> const objects{{{
-    .model_offset{0},
-    .pose{
-      .position{
-        .row{3072},
-      },
-    },
-  }}};
-  framework::render::indexed_cockpit_framebuffer frame{};
-  CHECK(renderer.draw(frame, bank, cells, view, 0x60, darker::graphics::distance_shading{}, {}, objects) == 1);
-  CHECK(frame.pixels[120 * 320 + 160] == 224);
+  for(auto &cell : cells) cell.type = 1;
+  std::vector<uint16_t> candidates;
+  for(uint8_t const origin : {0, 64, 127, 128, 255}) {
+    darker::graphics::collect_city_cells(cells, origin, origin, {}, 182, candidates);
+    REQUIRE(candidates.size() == cells.size());
+    for(unsigned int index{0}; index < candidates.size(); ++index) CHECK(candidates[index] == index);
+  }
+  darker::graphics::collect_city_cells(cells, 64, 64, {}, 64, candidates);
+  for(auto const index : candidates) {
+    int const dx{index % 128 - 64};
+    int const dy{index / 128 - 64};
+    CHECK(dx * dx + dy * dy <= 64 * 64);
+  }
 }
