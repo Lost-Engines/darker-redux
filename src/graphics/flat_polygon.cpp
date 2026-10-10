@@ -142,8 +142,8 @@ void draw_flat_polygon(framework::render::indexed_surface target, std::span<scre
   if(rightmost->x < 0 || lowest->y < 0 || leftmost->x > right || top->y >= bottom) return;
   if(top->y == lowest->y) return;                                              // no scanlines, including subpixel distant faces
   auto const index{static_cast<size_t>(top - vertices.begin())};
-  auto const next{vertices[index + 1 == vertices.size() ? 0 : index + 1]};
-  auto const previous{vertices[index == 0 ? vertices.size() - 1 : index - 1]};
+  auto const next{vertices[(index + 1) % vertices.size()]};
+  auto const previous{vertices[(index + vertices.size() - 1) % vertices.size()]};
   if(back_facing(*top, next, previous)) return;
 
   // Interior polygons need neither clipping nor temporary copies. Distant faces
@@ -153,8 +153,7 @@ void draw_flat_polygon(framework::render::indexed_surface target, std::span<scre
     rasterise(target, vertices, colour, right);
     return;
   }
-  polygon_buffer first{};
-  polygon_buffer second{};
+  polygon_buffer first{}, second{};
   auto points{vertices};
   auto *output{&first};
   for(auto const plane : viewport_clip_planes(viewport)) {

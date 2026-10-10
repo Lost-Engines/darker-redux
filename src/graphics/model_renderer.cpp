@@ -180,7 +180,7 @@ private:
 public:
   interpreter(model_workspace &storage, framework::render::indexed_surface frame, std::span<std::byte const> const bytes,
     projection_parameters const parameters, model_colours const &palette, raster_viewport const bounds, model_path const drawing_path, model_animation const &animation_state, model_shading const shading_mode)
-    : target{frame}, pool{bytes}, projection{parameters}, colours{palette}, animation{animation_state}, distance_high{render_geometry::wrap_coordinate(parameters.depth.whole) >> 8}, viewport{bounds}, path{drawing_path}, shading{shading_mode}, screen_origin{parameters.origin} {
+    : target{frame}, pool{bytes}, projection{parameters}, colours{palette}, animation{animation_state}, distance_high{render_geometry::wrap_coordinate(parameters.depth.whole) >> 8}, viewport{bounds}, path{drawing_path}, shading{shading_mode}, screen_origin{parameters.origin}, workspace{storage} {
     /// Keep bytecode, projection cache and vertex storage together for one drawing invocation
   }
 
@@ -219,7 +219,7 @@ public:
         auto const depth{path == model_path::near_clipped ? signed_word(centre.depth >> render_geometry::fraction_bits) : last_depth};
         if(path == model_path::near_clipped && depth < render_geometry::near_depth) break;
         if(depth == 0) throw std::domain_error{"Model disc has zero depth"};
-          auto const point{path == model_path::near_clipped ? project_vertex(centre, screen_origin) : vertices[cursor]};
+          auto const point{path == model_path::near_clipped ? project_vertex(centre, screen_origin) : workspace.vertices[cursor]};
           draw_disc(target, {point.x, point.y}, static_cast<unsigned int>(radius / static_cast<render_geometry::coordinate_bits>(depth)), index, viewport);
       }
         break;
@@ -232,10 +232,8 @@ public:
         screen_vertex first{};
         screen_vertex last{};
         if(path == model_path::near_clipped) {
-          auto const left{workspace.camera_vertices[a]};
-          auto const right{workspace.camera_vertices[b]};
-          bool const left_inside{left.depth >= render_geometry::near_depth_fixed};
-          bool const right_inside{right.depth >= render_geometry::near_depth_fixed};
+            auto const left{workspace.camera_vertices[a]}, right{workspace.camera_vertices[b]};
+            bool const left_inside{left.depth >= render_geometry::near_depth_fixed}, right_inside{right.depth >= render_geometry::near_depth_fixed};
           if(!left_inside && !right_inside) break;
           first = left_inside ? project_vertex(left, screen_origin) : near_intersection(right, left, screen_origin);
           last = right_inside ? project_vertex(right, screen_origin) : near_intersection(left, right, screen_origin);
@@ -363,11 +361,8 @@ public:
         for(unsigned int i{0}; i < count; ++i) {
           auto const source{byte(position)};
           if(!defined[source]) throw std::invalid_argument{"Model face references an undefined vertex"};
-          if(path == model_path::near_clipped) {
-            workspace.camera_face[i] = workspace.camera_vertices[source];
-          } else {
-            workspace.face[i] = workspace.vertices[source];
-          }
+            if(path == model_path::near_clipped) workspace.camera_face[i] = workspace.camera_vertices[source];
+            else workspace.face[i] = workspace.vertices[source];
           if(shaded) {
             auto const operand{byte(position)};
             if(shading == model_shading::gouraud) {

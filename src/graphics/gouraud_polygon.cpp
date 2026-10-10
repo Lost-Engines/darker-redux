@@ -181,8 +181,7 @@ void draw_gouraud_polygon(framework::render::indexed_surface target,
   if(rightmost->position.x < 0 || lowest->position.y < 0 || leftmost->position.x > right || top->position.y >= bottom) return;
   if(top->position.y == lowest->position.y) return;                            // no scanlines, including subpixel distant faces
   auto const index{static_cast<size_t>(top - vertices.begin())};
-  auto const &next{vertices[index + 1 == vertices.size() ? 0 : index + 1]};
-  auto const &previous{vertices[index == 0 ? vertices.size() - 1 : index - 1]};
+  auto const &next{vertices[(index + 1) % vertices.size()]}, &previous{vertices[(index + vertices.size() - 1) % vertices.size()]};
   if(back_facing(top->position, next.position, previous.position)) return;
   // Interior polygons need neither clipping nor temporary copies. Distant faces
   // often occupy only a few pixels, so buffer housekeeping otherwise dominates.
@@ -191,8 +190,7 @@ void draw_gouraud_polygon(framework::render::indexed_surface target,
     rasterise(target, vertices, right);
     return;
   }
-  polygon_buffer first{};
-  polygon_buffer second{};
+  polygon_buffer first{}, second{};
   auto points{vertices};
   auto *output{&first};
   for(auto const plane : viewport_clip_planes(viewport)) {
