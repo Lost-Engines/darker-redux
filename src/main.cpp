@@ -637,10 +637,8 @@ auto main(int const argc, char const *const argv[])->int {
             .hidden{(shot->flags & 8) != 0},
             .covered{coverage.contains(static_cast<uint8_t>(shot->placement.position.column >> 8), static_cast<uint8_t>(shot->placement.position.row >> 8))}
           }, sight_y)};
-        if(warning) {
-          darker::graphics::draw_navigation_contact(cache, display, *warning,
-            static_cast<uint8_t>(shot->placement.position.height >> 8), static_cast<uint8_t>(camera.position.height >> 8));
-        }
+        if(warning) darker::graphics::draw_navigation_contact(cache, display, *warning,
+          static_cast<uint8_t>(shot->placement.position.height >> 8), static_cast<uint8_t>(camera.position.height >> 8));
       }
       auto const attitude{darker::graphics::calculate_attitude(view.angles.pitch >> 6, view.angles.roll >> 6, static_cast<int8_t>(view.angles.pitch >> 8), false, sight_y)};
       darker::graphics::draw_screen_line(display, attitude.first, attitude.last, attitude.colour);
@@ -702,6 +700,14 @@ auto main(int const argc, char const *const argv[])->int {
             .edge{18}
           });
       }
+    }
+    if(host.quit_prompt.visible(clock)) {
+      auto const &prompt{darker::presentation::original_menu_text.at(static_cast<unsigned int>(language)).flight_quit};
+      darker::graphics::draw_text(display, font, darker::resources::font_face::compact,
+        std::as_bytes(std::span{prompt.text}), {prompt.x, 120}, {
+          .ink{22},
+          .edge{95}
+        });
     }
     framework::render::indexed_cockpit_framebuffer artwork_mask;
     artwork_mask.pixels.fill(0);
