@@ -611,7 +611,10 @@ auto main(int const argc, char const *const argv[])->int {
       instruments[3] = combat->skimma.reserves;
     }
     for(size_t i{0}; i < components.size(); ++i) darker::graphics::update_instrument(cache, display, type, i, 0, instruments[i]);
-    darker::graphics::copy_rectangle(world, display, {0, 0}, {0, cockpit_visible && caero ? darker::graphics::cockpit_view_layout::caero_top : 0}, framework::render::display_layout::width, height);
+    // Index 255 marks the empty glass while composing the native-size overlay.
+    // The artwork and instruments remain indexed and are magnified together.
+    if(cockpit_visible) darker::graphics::clear_windscreen(display, type, 255);
+    else display.pixels.fill(255);
     auto const grid{darker::game::beacon_grid_coordinates({host.player.pose().position.column, host.player.pose().position.row})};
     darker::graphics::radar_view_state const navigation{
       .player{view.column, view.row},
@@ -696,13 +699,29 @@ auto main(int const argc, char const *const argv[])->int {
           });
       }
     }
-    // Keep the cockpit/HUD's original 320x240 drawing path unchanged for this
-    // first resolution pass. Its native-size result occupies the top-left corner.
-    int const world_top{cockpit_visible && caero ? darker::graphics::cockpit_view_layout::caero_top : 0};
+    framework::render::indexed_cockpit_framebuffer artwork_mask;
+    artwork_mask.pixels.fill(0);
+    if(cockpit_visible) {
+      artwork_mask.pixels.fill(255);
+      auto const solid{artwork_mask};
+      darker::graphics::clear_windscreen(artwork_mask, type, 0);
+      if(caero) darker::graphics::draw_caero_frame_edges(solid, artwork_mask);
+      else darker::graphics::draw_skimma_frame_edges(solid, artwork_mask);
+    }
+    double const overlay_scale{static_cast<double>(display_height) / framework::render::display_layout::height};
+    int const overlay_width{static_cast<int>(framework::render::display_layout::width * overlay_scale)};
+    int const overlay_left{(display_width - overlay_width) / 2};
+    int const world_top{cockpit_visible && caero
+      ? static_cast<int>(darker::graphics::cockpit_view_layout::caero_top * overlay_scale) : 0};
     for(int y{0}; y < display_height; ++y) {
+      int const source_y{y * framework::render::display_layout::height / display_height};
       for(int x{0}; x < display_width; ++x) {
-        uint8_t const colour{x < 320 && y < 240 ? display.pixels[y * 320 + x]
-          : y >= world_top ? world.row(y - world_top)[x] : uint8_t{0}};
+        uint8_t colour{y >= world_top && y - world_top < world_height ? world.row(y - world_top)[x] : uint8_t{0}};
+        if(x >= overlay_left && x < overlay_left + overlay_width) {
+          int const source_x{(x - overlay_left) * framework::render::display_layout::width / overlay_width};
+          auto const overlay{display.pixels[source_y * framework::render::display_layout::width + source_x]};
+          if(overlay != 255 || artwork_mask.pixels[source_y * framework::render::display_layout::width + source_x] != 0) colour = overlay;
+        }
         world_output[static_cast<size_t>(y) * display_width + x] = game_palette.colours[colour];
       }
     }
