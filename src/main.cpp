@@ -218,6 +218,7 @@ auto main(int const argc, char const *const argv[])->int {
     ("opl", boost::program_options::value<std::string>()->default_value("dosbox"), "FM synthesis: dosbox (default, 44100 Hz) or nuked");
 #ifndef NDEBUG
   options.add_options()
+    ("noclip", "developer use: disable player collisions and tunnel guidance; provide unlimited flight power")
     ("cheats-dev", "developer use: enable K to eliminate active enemies and credit their objectives")
     ("seconds", boost::program_options::value<double>()->default_value(0.0), "developer use: close after this many seconds; zero disables the time limit")
     ("screenshot", boost::program_options::value<std::string>(), "developer use: save a screenshot of the initial scene as a PPM image, then exit without opening a window");
@@ -385,7 +386,7 @@ auto main(int const argc, char const *const argv[])->int {
 #ifndef NDEBUG
   bool const noclip{arguments.contains("noclip")};
 #else
-  bool constexpr noclip{false};
+  constexpr bool noclip{false};
 #endif // NDEBUG
   bool const boost_cheat{arguments.contains("cheat-brooke")};
   bool const damage_cheat{arguments.contains("cheat-life")};
