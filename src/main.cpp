@@ -748,10 +748,8 @@ auto main(int const argc, char const *const argv[])->int {
       darker::graphics::draw_target_marker(display, darker::graphics::target_marker::skimma_aim,
         {164, static_cast<int16_t>(sight_y + combat->skimma.aim_offset)}, 14, 14);
     }
-    if(host.camera_selection_visible) {
-      darker::graphics::draw_camera_selection_marker(display,
-        cockpit_visible ? (caero ? 92 : 90) : 120);
-    }
+    if(host.camera_selection_visible) darker::graphics::draw_camera_selection_marker(display,
+      cockpit_visible ? (caero ? 92 : 90) : 120);
     // Native 54F0–55BE draws the enlarged Caero radar in every camera mode.
     // Two reserved layer values distinguish untouched pixels from the translucent
     // backdrop; actual radar contacts retain their full palette colours.
