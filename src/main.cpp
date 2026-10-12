@@ -128,6 +128,8 @@ struct flight_host {
   bool developer_cheats{false};
 #endif // NDEBUG
   bool mouse_enabled{true};
+  bool focused{true};
+  bool mouse_captured{false};
   bool menu_mouse_consumed{false};
   int resume_key{GLFW_KEY_UNKNOWN};
 
@@ -148,8 +150,7 @@ struct flight_host {
 
   darker::game::flight_controls_input input(GLFWwindow &window) {
     /// Supply wrapping relative mouse counters and held steering keys to the original control filter
-    if(paused || !focused) {
-      return {
+    if(paused || !focused) return {
         .mouse_x{player.controls.bank.previous_mouse},
         .mouse_y{player.controls.pitch.previous_mouse}
       };
@@ -923,7 +924,7 @@ auto main(int const argc, char const *const argv[])->int {
       if(key == host.resume_key) host.resume_key = GLFW_KEY_UNKNOWN;
       return;
     }
-    if(key == host.resume_key) return;
+    if(!host.focused || key == host.resume_key) return;
     if(host.options.active) {
       using darker::presentation::options_key;
       switch(key) {
@@ -1161,7 +1162,7 @@ auto main(int const argc, char const *const argv[])->int {
   });
   glfwSetCursorPosCallback(window.get(), [](GLFWwindow *const window, double const x, double const y){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
-    if(!host.mouse_enabled || (!host.options.active && (!host.front || !host.front->active()))) return;
+    if(!host.focused || !host.mouse_enabled || (!host.options.active && (!host.front || !host.front->active()))) return;
     int width{0}, height{0};
     glfwGetWindowSize(window, &width, &height);
     if(host.options.active) {
@@ -1185,7 +1186,7 @@ auto main(int const argc, char const *const argv[])->int {
   });
   glfwSetMouseButtonCallback(window.get(), [](GLFWwindow *window, int button, int action, int){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
-    if(!host.mouse_enabled || (!host.options.active && (!host.front || !host.front->active())) || button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
+    if(!host.focused || !host.mouse_enabled || (!host.options.active && (!host.front || !host.front->active())) || button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
     int width{0}, height{0};
     double x{0}, y{0};
     glfwGetWindowSize(window, &width, &height);
@@ -1674,7 +1675,7 @@ auto main(int const argc, char const *const argv[])->int {
     darker::game::city_collision_result contact;
     std::optional<darker::maths::world_position> player_start;
     if(host.menu_mouse_consumed && glfwGetMouseButton(window.get(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_RELEASE) host.menu_mouse_consumed = false;
-    bool const primary_held{host.key_down(*window, GLFW_KEY_SPACE) || (host.mouse_enabled && !host.paused && !host.menu_mouse_consumed && glfwGetMouseButton(window.get(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)};
+    bool const primary_held{host.key_down(*window, GLFW_KEY_SPACE) || (host.focused && host.mouse_enabled && !host.paused && !host.menu_mouse_consumed && glfwGetMouseButton(window.get(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)};
     bool const secondary_held{host.key_down(*window, GLFW_KEY_LEFT_ALT) || host.key_down(*window, GLFW_KEY_RIGHT_ALT)
       || (host.focused && host.mouse_enabled && !host.paused && glfwGetMouseButton(window.get(), GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)};
     bool const was_crashing{host.player.lifecycle.crashing};
