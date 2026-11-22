@@ -53,7 +53,8 @@ font_glyph font_resource::glyph(font_face const face, uint8_t const code, unsign
     result.planes = wide_o_umlaut[alignment];
     return result;
   }
-  if(code < 33) return {
+  if(code < 33) {
+    return {
       .advance{4}
     };
   }

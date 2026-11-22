@@ -224,8 +224,9 @@ void front_end::key(front_key const input) {
     return;
   }
   if(current == screen::headquarters_loss) {
-    if(input == front_key::accept) begin_briefing();
-    else if(input == front_key::back) current = screen::run;
+    if(input == front_key::accept) {
+      begin_briefing();
+    } else if(input == front_key::back) current = screen::run;
     return;
   }
   if(current == screen::outcome) {

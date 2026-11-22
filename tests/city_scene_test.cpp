@@ -153,7 +153,7 @@ TEST_CASE("Wide views include farther world copies within the visible circle", "
   using darker::graphics::visit_world_images;
   using darker::graphics::world_image;
   std::vector<world_image> images;
-  auto const collect{[&](world_image const image){ images.push_back(image); }};
+  auto const collect{[&](world_image const image){images.push_back(image);}};
   visit_world_images(100, 0, 0, 0, 182, collect);
   REQUIRE(images.size() == 2);
   CHECK(images[0] == world_image{});

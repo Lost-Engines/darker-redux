@@ -95,7 +95,7 @@ void check_nightmare(darker::resources::archive_set const &archives) {
       .frame_step{8},
     });
     if(clear.completed_objectives != objectives) throw std::runtime_error{"Developer kill counted a victim twice"};
-  }
+}
 #endif // NDEBUG
   darker::game::beacon_changes beacons;
   darker::game::mission_script script{

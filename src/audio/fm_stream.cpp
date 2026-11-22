@@ -30,9 +30,11 @@ struct fm_stream::implementation {
   std::array<std::vector<std::byte>, 6> songs;
   std::atomic<int> requested{-1};
   int playing{-1};
-  std::atomic<unsigned int> music_volume{100}, effects_volume{100};
+  std::atomic<unsigned int> music_volume{100};
+  std::atomic<unsigned int> effects_volume{100};
   float output_gain{1.0f};
-  uint64_t phase{0}, period;
+  uint64_t phase{0};
+  uint64_t period;
   fm_sink sink;
 
   explicit implementation(unsigned int const sample_rate, fm_backend const backend)

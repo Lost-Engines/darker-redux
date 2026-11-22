@@ -521,10 +521,12 @@ TEST_CASE("Real Diffuser hits prime two buildings and retain the detonator betwe
   resources::geometry_bank const bank{resources::read_binary_file(std::filesystem::path{DARKER_TEST_RESOURCE_DIR} / "00_030.bin", 1'000'000)};
   game::city_map cells{};
   std::array<uint16_t, 2> constexpr targets{0x1717, 0x1a1a};
-  for(auto const cell : targets) cells[game::packed_cell_reference{cell}.index()] = {
+  for(auto const cell : targets) {
+    cells[game::packed_cell_reference{cell}.index()] = {
     .type{76},
     .state{game::city_cell::permitted_target},
   };
+  }
   game::player_flight player;
   auto &craft{std::get<game::caero_flight_state>(player.craft)};
   craft.flying = true;

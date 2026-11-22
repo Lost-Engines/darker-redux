@@ -152,7 +152,8 @@ TEST_CASE("Caero boost activation matches the original reserve threshold and byt
 }
 
 TEST_CASE("Moving between permanently extinguished beacons does not accumulate flight forces", "[game][flight][nightmare]") {
-  darker::game::city_map cumulative{}, isolated{};
+  darker::game::city_map cumulative{};
+  darker::game::city_map isolated{};
   cumulative.fill({
     .type{1},
     .state{255},

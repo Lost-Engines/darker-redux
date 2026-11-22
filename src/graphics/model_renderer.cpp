@@ -193,8 +193,9 @@ private:
   uint8_t colour(uint8_t const source, bool const luminous_disc = false) const noexcept {
     /// 3383 resolves the supplied distance shade table and dynamic colour codes
     unsigned int shade{static_cast<unsigned int>(source & model_colours::shade_mask)};
-    if(shade < model_colours::shade_count && !luminous_disc) shade = colours.shades[shade];
-    else {
+    if(shade < model_colours::shade_count && !luminous_disc) {
+      shade = colours.shades[shade];
+    } else {
       // special shade codes combine beacon light with the brightest distance shade, then compress into the normal ramp
       unsigned int const value{static_cast<uint8_t>((luminous_disc ? model_colours::shade_mask : colours.dynamic & model_colours::shade_mask) + colours.shades.back())};
       shade = std::min(model_colours::shade_count - 1, static_cast<unsigned int>(static_cast<uint8_t>(value + 11 - (value >> 2))) >> 1);
@@ -205,7 +206,19 @@ private:
 public:
   interpreter(model_workspace &storage, framework::render::indexed_surface frame, std::span<std::byte const> const bytes,
     projection_parameters const parameters, model_colours const &palette, raster_viewport const bounds, model_path const drawing_path, model_animation const &animation_state, model_shading const shading_mode, unsigned int const minimum_radius)
-    : target{frame}, pool{bytes}, projection{parameters}, colours{palette}, animation{animation_state}, distance_high{render_geometry::wrap_coordinate(parameters.depth.whole) >> 8}, viewport{bounds}, path{drawing_path}, shading{shading_mode}, screen_origin{parameters.origin}, focal_length{parameters.focal_length}, minimum_disc_radius{minimum_radius}, workspace{storage} {
+    : target{frame},
+      pool{bytes},
+      projection{parameters},
+      colours{palette},
+      animation{animation_state},
+      distance_high{render_geometry::wrap_coordinate(parameters.depth.whole) >> 8},
+      viewport{bounds},
+      path{drawing_path},
+      shading{shading_mode},
+      screen_origin{parameters.origin},
+      focal_length{parameters.focal_length},
+      minimum_disc_radius{minimum_radius},
+      workspace{storage} {
     /// Keep bytecode, projection cache and vertex storage together for one drawing invocation
   }
 
@@ -262,8 +275,10 @@ public:
         screen_vertex first{};
         screen_vertex last{};
         if(path == model_path::near_clipped) {
-            auto const left{workspace.camera_vertices[a]}, right{workspace.camera_vertices[b]};
-            bool const left_inside{left.depth >= render_geometry::near_depth_fixed}, right_inside{right.depth >= render_geometry::near_depth_fixed};
+          auto const left{workspace.camera_vertices[a]};
+          auto const right{workspace.camera_vertices[b]};
+          bool const left_inside{left.depth >= render_geometry::near_depth_fixed};
+          bool const right_inside{right.depth >= render_geometry::near_depth_fixed};
           if(!left_inside && !right_inside) break;
             first = left_inside ? project_vertex(left, screen_origin, focal_length) : near_intersection(right, left, screen_origin, focal_length);
             last = right_inside ? project_vertex(right, screen_origin, focal_length) : near_intersection(left, right, screen_origin, focal_length);
@@ -389,7 +404,8 @@ public:
         auto const source_colour{byte(position)};
         auto const index{colour(source_colour)};
           bool ground_face{colours.ground_light_blend != nullptr};
-          vec2<int> first_ground{}, previous_ground{};
+        vec2<int> first_ground{};
+        vec2<int> previous_ground{};
           int64_t ground_area{0};
         for(unsigned int i{0}; i < count; ++i) {
           auto const source{byte(position)};
@@ -397,12 +413,18 @@ public:
             if(ground_face) {
               ground_face = on_ground[source];
               auto const &point{workspace.ground_vertices[source]};
-              if(i == 0) first_ground = vec2<int>{point};
-              else ground_area += int64_t{previous_ground.x} * point.y - int64_t{previous_ground.y} * point.x;
+            if(i == 0) {
+              first_ground = vec2<int>{point};
+            } else {
+              ground_area += int64_t{previous_ground.x} * point.y - int64_t{previous_ground.y} * point.x;
+            }
               previous_ground = vec2<int>{point};
             }
-            if(path == model_path::near_clipped) workspace.camera_face[i] = workspace.camera_vertices[source];
-            else workspace.face[i] = workspace.vertices[source];
+          if(path == model_path::near_clipped) {
+            workspace.camera_face[i] = workspace.camera_vertices[source];
+          } else {
+            workspace.face[i] = workspace.vertices[source];
+          }
           if(shaded) {
             auto const operand{byte(position)};
             if(shading == model_shading::gouraud) {

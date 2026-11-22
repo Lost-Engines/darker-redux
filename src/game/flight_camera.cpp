@@ -119,8 +119,10 @@ object_pose flight_camera::view(object_pose const &player, game_duration const f
   if(following && missile) result.angles.pitch = static_cast<uint16_t>(result.angles.pitch - 0x800);
   if(following && landed && !missile) result.angles.pitch = static_cast<uint16_t>(result.angles.pitch - 1024);
   normalise_attitude(result.angles);
-  if(precision == maths::angle_precision::original) for(auto *angle : {&result.angles.heading, &result.angles.pitch, &result.angles.roll}) {
+  if(precision == maths::angle_precision::original) {
+    for(auto *angle : {&result.angles.heading, &result.angles.pitch, &result.angles.roll}) {
     *angle = static_cast<uint16_t>(static_cast<uint16_t>(*angle + 15) & 0xffc0);
+  }
   }
   if(!following) return result;
   std::array<int, 6> constexpr steps{6, 9, 13, 18, 26, 34};

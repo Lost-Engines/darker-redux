@@ -90,7 +90,15 @@ int startup_failure(std::string_view const message) {
   return EXIT_FAILURE;
 }
 
-enum class session_exit { none, menu, death, aborted, headquarters_lost, completed, previous };
+enum class session_exit {
+  none,
+  menu,
+  death,
+  aborted,
+  headquarters_lost,
+  completed,
+  previous
+};
 
 struct flight_host {
   darker::presentation::options_menu options;
@@ -170,7 +178,8 @@ struct flight_host {
 
   darker::game::flight_controls_input input(GLFWwindow &window) {
     /// Supply wrapping relative mouse counters and held steering keys to the original control filter
-    if(paused || !focused) return {
+    if(paused || !focused) {
+      return {
         .mouse_x{player.controls.bank.previous_mouse},
         .mouse_y{player.controls.pitch.previous_mouse}
       };
@@ -364,7 +373,8 @@ auto main(int const argc, char const *const argv[])->int {
   auto const resolution{arguments["resolution"].as<std::string>()};
   bool const automatic_resolution{resolution == "auto"};
   auto const separator{resolution.find('x')};
-  int display_width{320}, display_height{240};
+  int display_width{320};
+  int display_height{240};
   auto const parse_dimension{[](std::string_view text, int &value){
     auto const result{std::from_chars(text.data(), text.data() + text.size(), value)};
     return result.ec == std::errc{} && result.ptr == text.data() + text.size()
@@ -764,8 +774,11 @@ auto main(int const argc, char const *const argv[])->int {
     for(size_t i{0}; i < components.size(); ++i) darker::graphics::update_instrument(cache, display, type, i, 0, instruments[i]);
     // Index 255 marks the empty glass while composing the native-size overlay.
     // The artwork and instruments remain indexed and are magnified together.
-    if(cockpit_visible) darker::graphics::clear_windscreen(display, type, 255);
-    else display.pixels.fill(255);
+    if(cockpit_visible) {
+      darker::graphics::clear_windscreen(display, type, 255);
+    } else {
+      display.pixels.fill(255);
+    }
     auto const grid{darker::game::beacon_grid_coordinates({host.player.pose().position.column, host.player.pose().position.row})};
     darker::graphics::radar_view_state const navigation{
       .player{view.column, view.row},
@@ -784,8 +797,10 @@ auto main(int const argc, char const *const argv[])->int {
             .hidden{(shot->flags & 8) != 0},
             .covered{coverage.contains(static_cast<uint8_t>(shot->placement.position.column >> 8), static_cast<uint8_t>(shot->placement.position.row >> 8))}
           }, sight_y)};
-        if(warning) darker::graphics::draw_navigation_contact(cache, display, *warning,
+        if(warning) {
+          darker::graphics::draw_navigation_contact(cache, display, *warning,
           static_cast<uint8_t>(shot->placement.position.height >> 8), static_cast<uint8_t>(camera.position.height >> 8));
+      }
       }
       auto const attitude{darker::graphics::calculate_attitude(view.angles.pitch >> 6, view.angles.roll >> 6, static_cast<int8_t>(view.angles.pitch >> 8), false, sight_y)};
       darker::graphics::draw_screen_line(display, attitude.first, attitude.last, attitude.colour);
@@ -828,8 +843,10 @@ auto main(int const argc, char const *const argv[])->int {
       darker::graphics::draw_target_marker(display, darker::graphics::target_marker::skimma_aim,
         {164, static_cast<int16_t>(sight_y + combat->skimma.aim_offset)}, 14, 14);
     }
-    if(host.camera_selection_visible) darker::graphics::draw_camera_selection_marker(display,
+    if(host.camera_selection_visible) {
+      darker::graphics::draw_camera_selection_marker(display,
       cockpit_visible ? (caero ? 92 : 90) : 120);
+    }
     // Native 54F0–55BE draws the enlarged Caero radar in every camera mode.
     // Two reserved layer values distinguish untouched pixels from the translucent
     // backdrop; actual radar contacts retain their full palette colours.
@@ -855,7 +872,7 @@ auto main(int const argc, char const *const argv[])->int {
           });
       }
     }
-    if(power_notice && std::ranges::none_of(messages, [](auto const &message){ return message.has_value(); })) {
+    if(power_notice && std::ranges::none_of(messages, [](auto const &message){return message.has_value();})) {
       darker::graphics::draw_message(foreground, font, darker::resources::font_face::compact,
         std::as_bytes(std::span{power_notice->text}), {(321 - power_notice->width) / 2, 231}, power_notice->width, {
           .ink{24},
@@ -879,8 +896,11 @@ auto main(int const argc, char const *const argv[])->int {
       artwork_mask.pixels.fill(255);
       auto const solid{artwork_mask};
       darker::graphics::clear_windscreen(artwork_mask, type, 0);
-      if(caero) darker::graphics::draw_caero_frame_edges(solid, artwork_mask);
-      else darker::graphics::draw_skimma_frame_edges(solid, artwork_mask);
+      if(caero) {
+        darker::graphics::draw_caero_frame_edges(solid, artwork_mask);
+      } else {
+        darker::graphics::draw_skimma_frame_edges(solid, artwork_mask);
+      }
     }
     double const overlay_scale{static_cast<double>(display_height) / framework::render::display_layout::height};
     int const overlay_width{static_cast<int>(framework::render::display_layout::width * overlay_scale)};
@@ -1006,13 +1026,14 @@ auto main(int const argc, char const *const argv[])->int {
       if(glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) {
         // Enter on the display containing most of this window. Wayland owns window placement.
         glfwGetWindowPos(window.get(), &windowed_bounds.x, &windowed_bounds.y);
-        int count{};
+        int count{0};
         auto *monitors{glfwGetMonitors(&count)};
         int64_t largest_overlap{0};
         for(int i{0}; i < count; ++i) {
           auto const *mode{glfwGetVideoMode(monitors[i])};
           if(!mode) continue;
-          int x{}, y{};
+          int x{0};
+          int y{0};
           glfwGetMonitorPos(monitors[i], &x, &y);
           int const width{std::max(0, std::min(windowed_bounds.x + windowed_bounds.width, x + mode->width) - std::max(windowed_bounds.x, x))};
           int const height{std::max(0, std::min(windowed_bounds.y + windowed_bounds.height, y + mode->height) - std::max(windowed_bounds.y, y))};
@@ -1081,16 +1102,32 @@ auto main(int const argc, char const *const argv[])->int {
       }
       using darker::presentation::options_key;
       switch(key) {
-      case GLFW_KEY_UP: host.options.key(options_key::up); break;
-      case GLFW_KEY_DOWN: host.options.key(options_key::down); break;
-      case GLFW_KEY_LEFT: host.options.key(options_key::left); break;
-      case GLFW_KEY_RIGHT: host.options.key(options_key::right); break;
-      case GLFW_KEY_PAGE_UP: host.options.key(options_key::page_up); break;
-      case GLFW_KEY_PAGE_DOWN: host.options.key(options_key::page_down); break;
+      case GLFW_KEY_UP:
+        host.options.key(options_key::up);
+        break;
+      case GLFW_KEY_DOWN:
+        host.options.key(options_key::down);
+        break;
+      case GLFW_KEY_LEFT:
+        host.options.key(options_key::left);
+        break;
+      case GLFW_KEY_RIGHT:
+        host.options.key(options_key::right);
+        break;
+      case GLFW_KEY_PAGE_UP:
+        host.options.key(options_key::page_up);
+        break;
+      case GLFW_KEY_PAGE_DOWN:
+        host.options.key(options_key::page_down);
+        break;
       case GLFW_KEY_KP_ENTER:
-      case GLFW_KEY_ENTER: if(action == GLFW_PRESS) host.options.key(options_key::accept); break;
+      case GLFW_KEY_ENTER:
+        if(action == GLFW_PRESS) host.options.key(options_key::accept);
+        break;
       case GLFW_KEY_F10:
-      case GLFW_KEY_ESCAPE: host.options.key(options_key::cancel); break;
+      case GLFW_KEY_ESCAPE:
+        host.options.key(options_key::cancel);
+        break;
       }
       host.resume_key = !host.options.active || host.options.save_requested ? key : GLFW_KEY_UNKNOWN;
       return;
@@ -1328,26 +1365,34 @@ auto main(int const argc, char const *const argv[])->int {
   glfwSetCursorPosCallback(window.get(), [](GLFWwindow *const window, double const x, double const y){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
     if(!host.focused || !host.mouse_enabled || (!host.options.active && (!host.front || !host.front->active()))) return;
-    int width{0}, height{0};
+    int width{0};
+    int height{0};
     glfwGetWindowSize(window, &width, &height);
-      int pixels_width{}, pixels_height{};
+    int pixels_width{0};
+    int pixels_height{0};
       glfwGetFramebufferSize(window, &pixels_width, &pixels_height);
     auto const viewport{framework::render::fit_viewport(pixels_width, pixels_height, framework::render::display_layout::width, framework::render::display_layout::height)};
     if(width > 0 && height > 0 && viewport.width > 0 && viewport.height > 0) {
       int const column{static_cast<int>((x * pixels_width / width - viewport.x) * 320 / viewport.width)};
       int const row{static_cast<int>((y * pixels_height / height - viewport.y) * 240 / viewport.height)};
-      if(host.options.active) host.options.point(column, row);
-      else host.front->point(column, row);
+      if(host.options.active) {
+        host.options.point(column, row);
+      } else {
+        host.front->point(column, row);
+      }
     }
   });
   glfwSetMouseButtonCallback(window.get(), [](GLFWwindow *window, int button, int action, int){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
     if(!host.focused || !host.mouse_enabled || (!host.options.active && (!host.front || !host.front->active())) || button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
-    int width{0}, height{0};
-    double x{0}, y{0};
+    int width{0};
+    int height{0};
+    double x{0};
+    double y{0};
     glfwGetWindowSize(window, &width, &height);
     glfwGetCursorPos(window, &x, &y);
-      int pixels_width{}, pixels_height{};
+    int pixels_width{0};
+    int pixels_height{0};
       glfwGetFramebufferSize(window, &pixels_width, &pixels_height);
     auto const viewport{framework::render::fit_viewport(pixels_width, pixels_height, framework::render::display_layout::width, framework::render::display_layout::height)};
     if(width > 0 && height > 0 && viewport.width > 0 && viewport.height > 0) {
@@ -1356,7 +1401,9 @@ auto main(int const argc, char const *const argv[])->int {
       if(host.options.active) {
         host.options.click(column, row);
         host.menu_mouse_consumed = true;
-      } else host.front->click(column, row);
+      } else {
+        host.front->click(column, row);
+      }
     }
   });
   std::unique_ptr<framework::platform::audio_output> audio_device;
@@ -1459,7 +1506,7 @@ auto main(int const argc, char const *const argv[])->int {
       continue;
     }
     next_frame = frame_time + display_interval;
-    auto sample{darker::input::poll_joystick(host.options.values.joystick.device)};
+    auto sample{darker::input::poll_joystick(host.options.values.joystick.device)} ;
     bool const settings_changed{!host.previous_joystick_settings || *host.previous_joystick_settings != host.options.values.joystick};
     if(settings_changed || sample.device != host.joystick.device) {
       host.player.controls.bank.previous_joystick = host.player.controls.pitch.previous_joystick = 0;
@@ -1565,13 +1612,21 @@ auto main(int const argc, char const *const argv[])->int {
       host.engine_indicator = 0;
       host.briefing = front != nullptr;
       if(front) {
-        if(front->nightmare_selected()) front->finish_nightmare(static_cast<uint8_t>(host.score_base + completed), context.progress ? context.progress : died            ? 2 : aborted           ? 3 : completed_mission ? 1 : 255);
-        else if(previous_level) front->previous_level();
-        else if(completed_mission) front->continue_campaign();
-        else if(headquarters_lost) front->show_headquarters_loss();
-        else if(died) front->show_death(completed);
-        else if(aborted) front->show_abort(completed);
-        else front->return_to_menu();
+        if(front->nightmare_selected()) {
+          front->finish_nightmare(static_cast<uint8_t>(host.score_base + completed), context.progress ? context.progress : died ? 2 : aborted ? 3 : completed_mission ? 1 : 255);
+        } else if(previous_level) {
+          front->previous_level();
+        } else if(completed_mission) {
+          front->continue_campaign();
+        } else if(headquarters_lost) {
+          front->show_headquarters_loss();
+        } else if(died) {
+          front->show_death(completed);
+        } else if(aborted) {
+          front->show_abort(completed);
+        } else {
+          front->return_to_menu();
+        }
         glfwSetInputMode(window.get(), GLFW_CURSOR, host.cursor_mode(false));
       }
       script = initial_script;
@@ -1606,7 +1661,8 @@ auto main(int const argc, char const *const argv[])->int {
       host.options.open();
       glfwSetInputMode(window.get(), GLFW_CURSOR, host.cursor_mode(false));
     }
-    int render_width{host.options.values.width}, render_height{host.options.values.height};
+    int render_width{host.options.values.width};
+    int render_height{host.options.values.height};
     if(host.options.values.automatic_resolution) {
       // Use physical pixels, including high-DPI displays; a minimised window keeps its last surface.
       glfwGetFramebufferSize(window.get(), &render_width, &render_height);
@@ -1668,7 +1724,8 @@ auto main(int const argc, char const *const argv[])->int {
         int const height{presenting_front ? 240 : display_height};
         auto const source{presenting_front ? std::span<framework::render::rgba_pixel const>{output.pixels}
           : std::span<framework::render::rgba_pixel const>{world_output}};
-        int canvas_width{}, canvas_height{};
+        int canvas_width{0};
+        int canvas_height{0};
         glfwGetFramebufferSize(window.get(), &canvas_width, &canvas_height);
         if(canvas_width > 0 && canvas_height > 0) {
           options_output.resize(static_cast<size_t>(canvas_width) * canvas_height);
@@ -1690,8 +1747,11 @@ auto main(int const argc, char const *const argv[])->int {
         pause_reported = false;
         host.mouse_started = false;
         glfwSetInputMode(window.get(), GLFW_CURSOR, host.cursor_mode(!host.briefing && !host.paused));
-        if(presenting_front) presenter.present(output);
-        else presenter.present(world_output, display_width, display_height);
+        if(presenting_front) {
+          presenter.present(output);
+        } else {
+          presenter.present(world_output, display_width, display_height);
+        }
       }
       options_were_active = host.options.active;
       continue;
@@ -1715,8 +1775,11 @@ auto main(int const argc, char const *const argv[])->int {
         if(audio_device) audio.publish({});
         pause_reported = true;
       }
-      if(presenting_front) presenter.present(output);
-      else presenter.present(world_output, display_width, display_height);
+      if(presenting_front) {
+        presenter.present(output);
+      } else {
+        presenter.present(world_output, display_width, display_height);
+      }
       continue;
     }
     pause_reported = false;
@@ -1979,8 +2042,11 @@ auto main(int const argc, char const *const argv[])->int {
       }
       if(front) {
         combat->update_difficulty((static_cast<uint32_t>(game_clock.wraps) << 16) | game_clock.frame_ticks);
-        if(world_mode == world_kind::delphi) power_grid.advance(cells, beacon_changes, game_clock.frame_ticks, step);
-        else beacon_changes.advance(cells, game_clock.frame_ticks);
+        if(world_mode == world_kind::delphi) {
+          power_grid.advance(cells, beacon_changes, game_clock.frame_ticks, step);
+        } else {
+          beacon_changes.advance(cells, game_clock.frame_ticks);
+        }
         auto const *previous_missile{combat->camera_projectile};
         combat->advance(host.player, cells, bank,
         {
@@ -2018,14 +2084,15 @@ auto main(int const argc, char const *const argv[])->int {
           if(message && std::bit_cast<int16_t>(static_cast<uint16_t>(game_clock.frame_ticks - message->expiry)) >= 0) message.reset();
         }
         if(power_notice && std::bit_cast<int16_t>(static_cast<uint16_t>(game_clock.frame_ticks - power_notice->expiry)) >= 0) power_notice.reset();
-        if(!context.suppress_messages && std::ranges::none_of(messages, [](auto const &message){ return message.has_value(); })) {
+        if(!context.suppress_messages && std::ranges::none_of(messages, [](auto const &message){return message.has_value();})) {
           if(auto const warning{combat->collateral.take_power_warning()}) {
             power_notice = darker::presentation::make_power_warning(*warning, language, font, game_clock.frame_ticks);
             host.sounds.trigger(caero ? darker::audio::flight_sound::message : darker::audio::flight_sound::skimma_message, game_clock.frame_ticks);
           }
         }
-        if(host.player.tunnel) darker::game::update_tunnel_portal(host.player, cells, host.hangar, step);
-        else if(caero) {
+        if(host.player.tunnel) {
+          darker::game::update_tunnel_portal(host.player, cells, host.hangar, step);
+        } else if(caero) {
           // Nightmare has an entry position, not a campaign return hangar.
           if(!front->nightmare_selected()) {
             if(darker::game::begin_hangar_return(host.player, cells, host.hangar, context.objectives_complete)) {
@@ -2107,8 +2174,11 @@ auto main(int const argc, char const *const argv[])->int {
       : host.player.lifecycle.crashing ? (caero ? " - crashed" : " - crashed: restarting") : " - flight"};
     std::string const title{"Darker - " + std::string{darker::resources::profile(world_mode).name} + " - " + std::to_string(count) + " models - " + (host.gouraud ? "Gouraud" : "flat") + status};
     glfwSetWindowTitle(window.get(), title.c_str());
-    if(presenting_front) presenter.present(output);
-    else presenter.present(world_output, display_width, display_height);
+    if(presenting_front) {
+      presenter.present(output);
+    } else {
+      presenter.present(world_output, display_width, display_height);
+    }
   }
   return EXIT_SUCCESS;
 }

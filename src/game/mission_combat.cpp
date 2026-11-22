@@ -69,12 +69,16 @@ void impact_projectile_world(city_collision_result const &contact, maths::world_
   auto const slot{static_cast<size_t>(found - original_object_definitions.begin())};
   if(projectile_damages_building(slot, contact.category, cell.state, linked, collateral != nullptr)) {
     damage_world_cell(contact.column, contact.row, impact.height, cells, bank, effects, clock, counter, collateral);
-  } else effects.spawn(0x7386, impact, clock);
+  } else {
+    effects.spawn(0x7386, impact, clock);
+  }
 }
 
 } // anonymous namespace
 
-mission_combat::mission_combat(std::vector<scenario_actor> initial, unsigned int const particle_limit) : actors{std::move(initial)}, effects{particle_limit} {
+mission_combat::mission_combat(std::vector<scenario_actor> initial, unsigned int const particle_limit)
+  : actors{std::move(initial)},
+    effects{particle_limit} {
   /// Keep stable native identities and reverse source order within the original air/ground/static category traversal
   std::stable_sort(actors.begin(), actors.end(), [](auto const &a, auto const &b){
     return a.category < b.category;
@@ -322,7 +326,7 @@ void mission_combat::advance(player_flight &player, city_map &cells, resources::
   if(caero && !diffuser.active() && secondary_weapon == std::to_underlying(caero_weapon::diffuser_trigger)) {
     secondary_weapon = std::to_underlying(caero_weapon::diffuser_gas);
   }
-  auto &damage{std::visit([](auto &craft)->player_damage_state& {
+  auto &damage{std::visit([](auto &craft)->player_damage_state & {
     return craft.damage;
   }, player.craft)};
   auto const player_definition{player.definition_slot()};
@@ -608,9 +612,13 @@ void mission_combat::advance(player_flight &player, city_map &cells, resources::
           .height{aim.height}
         };
           bool const linked{building_has_damage_link(cell, bank, damage_mask)};
-        if(!linked) target.clear();
-        else if(caero) target.project_caero(pose.position, position, aim.height_extent, targeting_basis, secondary_weapon, cell.type, cell.state);
-        else target.project_skimma(pose.position, position, aim.height_extent, targeting_basis, skimma.selection, true, false, linked);
+        if(!linked) {
+          target.clear();
+        } else if(caero) {
+          target.project_caero(pose.position, position, aim.height_extent, targeting_basis, secondary_weapon, cell.type, cell.state);
+        } else {
+          target.project_skimma(pose.position, position, aim.height_extent, targeting_basis, skimma.selection, true, false, linked);
+        }
       }
     }
   }
@@ -651,11 +659,13 @@ void mission_combat::advance(player_flight &player, city_map &cells, resources::
       // do not replace a different weapon selected while the capsule was in flight
       if(caero && (secondary_weapon == std::to_underlying(caero_weapon::diffuser_gas)
         || secondary_weapon == std::to_underlying(caero_weapon::diffuser_trigger))) {
-        if(result == diffuser_impact::gas || result == diffuser_impact::already_gassed) secondary_weapon = std::to_underlying(caero_weapon::diffuser_trigger);
-        else if(result == diffuser_impact::destroyed && !diffuser.active()) secondary_weapon = std::to_underlying(caero_weapon::diffuser_gas);
+        if(result == diffuser_impact::gas || result == diffuser_impact::already_gassed) {
+          secondary_weapon = std::to_underlying(caero_weapon::diffuser_trigger);
+        } else if(result == diffuser_impact::destroyed && !diffuser.active()) secondary_weapon = std::to_underlying(caero_weapon::diffuser_gas);
       }
-      if(result == diffuser_impact::destroyed) damage_world_cell(contact.column, contact.row, impact.height, cells, bank, effects, clock, world_damage_counter, player_collateral);
-      else if(result == diffuser_impact::gas) {
+      if(result == diffuser_impact::destroyed) {
+        damage_world_cell(contact.column, contact.row, impact.height, cells, bank, effects, clock, world_damage_counter, player_collateral);
+      } else if(result == diffuser_impact::gas) {
         auto const &type{bank.city_types()[cell.type - 1]};
         effects.spawn(0x75d4, {static_cast<uint16_t>(contact.column * 256 + type.column_fraction),
           static_cast<uint16_t>(contact.row * 256 + type.row_fraction), impact.height}, clock);
