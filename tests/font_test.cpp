@@ -1,16 +1,16 @@
 #include <catch2/catch_test_macros.hpp>
 #include <algorithm>
 #include <array>
-#include <filesystem>
-#include <string_view>
-#include "resources/archive_set.h"
 #include <cstddef>
+#include <filesystem>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 #include "graphics/font.h"
 #include "graphics/formatted_text.h"
 #include "graphics/procedural_hud.h"
 #include "reference/threat_samples.h"
+#include "resources/archive_set.h"
 
 namespace {
 

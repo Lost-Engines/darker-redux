@@ -7,7 +7,6 @@
 #include "maths/world_coordinates.h"
 #include "game/actor_activation.h"
 #include "game/aircraft_combat.h"
-#include "game/actor_activation.h"
 #include "game/aircraft_spawning.h"
 #include "game/caero_weapons.h"
 #include "game/city_repairs.h"

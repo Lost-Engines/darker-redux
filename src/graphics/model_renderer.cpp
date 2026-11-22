@@ -4,11 +4,10 @@
 #include <format>
 #include <stdexcept>
 #include <utility>
+#include "vectorstorm/vector/vector3.h"
 #include "maths/sine_table.h"
 #include "graphics/screen_layout.h"
 #include "graphics/screen_primitives.h"
-#include "maths/sine_table.h"
-#include "vectorstorm/vector/vector3.h"
 
 namespace darker::graphics {
 namespace {

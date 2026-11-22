@@ -5,11 +5,9 @@
 #include <cstddef>
 #include <span>
 #include <stdexcept>
-#include "graphics/cockpit_tables.h"
-#include "graphics/render_geometry.h"
-#include "graphics/screen_layout.h"
 #include "maths/angle.h"
 #include "graphics/cockpit_tables.h"
+#include "graphics/render_geometry.h"
 #include "graphics/screen_layout.h"
 
 namespace darker::graphics {

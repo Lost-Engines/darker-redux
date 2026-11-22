@@ -4,7 +4,6 @@
 #include <cmath>
 #include "maths/world_coordinates.h"
 #include "audio/flight_sounds.h"
-#include "resources/archive_set.h"
 #include "audio/world_sounds.h"
 #include "game/object_definitions.h"
 #include "reference/object_sound_samples.h"
@@ -12,6 +11,7 @@
 #include "reference/stereo_samples.h"
 #include "reference/voice_allocation_samples.h"
 #include "reference/world_sound_samples.h"
+#include "resources/archive_set.h"
 
 TEST_CASE("World sound admission and Doppler match native arithmetic", "[audio]") {
   /// Check wrapping positions, rejected distances and the original directional speed factors

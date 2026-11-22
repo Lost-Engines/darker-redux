@@ -1,9 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <bit>
-#include "graphics/city_scene.h"
-#include "graphics/world_images.h"
 #include "maths/world_coordinates.h"
 #include "graphics/city_scene.h"
+#include "graphics/world_images.h"
 #include "reference/city_scan_samples.h"
 #include "reference/distant_points_samples.h"
 #include "reference/object_window_samples.h"
@@ -151,9 +150,10 @@ TEST_CASE("Distant objects with shade code 31 render without a preceding mesh", 
 }
 
 TEST_CASE("Wide views include farther world copies within the visible circle", "[graphics][city]") {
-  using namespace darker::graphics;
+  using darker::graphics::visit_world_images;
+  using darker::graphics::world_image;
   std::vector<world_image> images;
-  auto const collect{[&](world_image const image) { images.push_back(image); }};
+  auto const collect{[&](world_image const image){ images.push_back(image); }};
   visit_world_images(100, 0, 0, 0, 182, collect);
   REQUIRE(images.size() == 2);
   CHECK(images[0] == world_image{});
@@ -177,7 +177,11 @@ TEST_CASE("Wide views include farther world copies within the visible circle", "
 }
 
 TEST_CASE("Buildings and moving objects remain visible in the farther forward world copy", "[graphics][city]") {
-  using namespace darker::graphics;
+  using darker::graphics::city_renderer;
+  using darker::graphics::city_view;
+  using darker::graphics::distance_shading;
+  using darker::graphics::particle_scene;
+  using darker::graphics::scene_object;
   // One city model, also used by the moving object. The mesh is empty but has
   // a complete header and return opcode; at distance the object becomes a dot.
   std::vector<std::byte> bytes(24);
@@ -219,7 +223,9 @@ TEST_CASE("Buildings and moving objects remain visible in the farther forward wo
 }
 
 TEST_CASE("Moving models become dots only when their projected bounds are subpixel", "[graphics][city]") {
-  using namespace darker::graphics;
+  using darker::graphics::make_camera_basis;
+  using darker::graphics::place_scene_object;
+  using darker::graphics::scene_object;
   std::vector<std::byte> bytes(17);
   bytes[1] = std::byte{1};
   bytes[4] = std::byte{11};
@@ -230,7 +236,7 @@ TEST_CASE("Moving models become dots only when their projected bounds are subpix
     .pose{},
   };
   auto const basis{make_camera_basis({})};
-  auto const place{[&](unsigned int const depth, double const focal_length) {
+  auto const place{[&](unsigned int const depth, double const focal_length){
     return place_scene_object(bank, object, basis, {
       .row{depth},
     }, false, std::nullopt, 1, focal_length);

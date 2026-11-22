@@ -94,7 +94,7 @@ void step_edge(edge_walker &edge) noexcept {
 
 void draw_span(framework::render::indexed_surface target, int const y, int const left, int const right, int const first, int const last, framework::render::colour_translation const *const colours, lighten_blend const *const blend) {
   /// AE93 chooses per-pixel steps or repeated colour bands using integer quotient/remainder distribution
-  auto const translate{[colours](int const index) {
+  auto const translate{[colours](int const index){
     auto const colour{static_cast<uint8_t>(index)};
     return colours ? (*colours)[colour] : colour;
   }};
