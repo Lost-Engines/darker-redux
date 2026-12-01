@@ -64,6 +64,7 @@
 #include "presentation/options_menu.h"
 #include "presentation/power_warnings.h"
 #include "presentation/quit_confirmation.h"
+#include "presentation/reference_map.h"
 #include "render/framebuffer.h"
 #include "resources/archive_set.h"
 #include "resources/geometry_bank.h"
@@ -84,6 +85,20 @@ auto default_game_directory()->std::filesystem::path {
   return std::filesystem::path{home && *home ? home : "."} / ".local/share/darker";
 }
 
+vec2<double> cursor_pixels(GLFWwindow &window) {
+  /// GLFW cursor positions are logical window coordinates; the map uses physical framebuffer pixels
+  int width{0};
+  int height{0};
+  int pixels_width{0};
+  int pixels_height{0};
+  double x{0};
+  double y{0};
+  glfwGetWindowSize(&window, &width, &height);
+  glfwGetFramebufferSize(&window, &pixels_width, &pixels_height);
+  glfwGetCursorPos(&window, &x, &y);
+  return {width > 0 ? x * pixels_width / width : 0, height > 0 ? y * pixels_height / height : 0};
+}
+
 int startup_failure(std::string_view const message) {
   /// Report expected launch failures without converting runtime programming errors into normal exits
   std::cerr << "ERROR: " << message << std::endl;
@@ -102,6 +117,7 @@ enum class session_exit {
 
 struct flight_host {
   darker::presentation::options_menu options;
+  darker::presentation::reference_map city_map;
   double field_of_view{2 * std::atan(120.0 / 256.0) * 180 / std::numbers::pi};
   darker::game::player_flight player{};
   darker::audio::flight_sounds sounds;
@@ -218,7 +234,7 @@ struct flight_host {
 
 auto main(int const argc, char const *const argv[])->int {
   /// Run the reconstructed city flight path while scenario, actors and remaining presentation systems are recovered
-  boost::program_options::options_description options{"Darker (F10 opens options)"};
+  boost::program_options::options_description options{"Darker (F10: options; F12: city map)"};
   options.add_options()
     ("help,h", "show usage")
     ("data-dir", boost::program_options::value<std::string>(), "game directory: packs and DARKER.SAV (default: local installation, then user data directory)")
@@ -799,8 +815,8 @@ auto main(int const argc, char const *const argv[])->int {
           }, sight_y)};
         if(warning) {
           darker::graphics::draw_navigation_contact(cache, display, *warning,
-          static_cast<uint8_t>(shot->placement.position.height >> 8), static_cast<uint8_t>(camera.position.height >> 8));
-      }
+            static_cast<uint8_t>(shot->placement.position.height >> 8), static_cast<uint8_t>(camera.position.height >> 8));
+        }
       }
       auto const attitude{darker::graphics::calculate_attitude(view.angles.pitch >> 6, view.angles.roll >> 6, static_cast<int8_t>(view.angles.pitch >> 8), false, sight_y)};
       darker::graphics::draw_screen_line(display, attitude.first, attitude.last, attitude.colour);
@@ -845,7 +861,7 @@ auto main(int const argc, char const *const argv[])->int {
     }
     if(host.camera_selection_visible) {
       darker::graphics::draw_camera_selection_marker(display,
-      cockpit_visible ? (caero ? 92 : 90) : 120);
+        cockpit_visible ? (caero ? 92 : 90) : 120);
     }
     // Native 54F0–55BE draws the enlarged Caero radar in every camera mode.
     // Two reserved layer values distinguish untouched pixels from the translucent
@@ -1068,6 +1084,7 @@ auto main(int const argc, char const *const argv[])->int {
   glfwSetWindowFocusCallback(window.get(), [](GLFWwindow *const window, int const focused){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
     host.focused = focused == GLFW_TRUE;
+    host.city_map.drag(false);
     glfwSetInputMode(window, GLFW_CURSOR, host.cursor_mode(host.mouse_captured));
     // Capture changes can warp the cursor: establish a fresh origin before steering resumes.
     host.mouse_started = false;
@@ -1090,6 +1107,50 @@ auto main(int const argc, char const *const argv[])->int {
         host.fullscreen_chord = true;
         host.resume_key = key;
       }
+      return;
+    }
+    if(host.city_map.active) {
+      double constexpr pan_step{64};
+      switch(key) {
+      case GLFW_KEY_F12:
+      case GLFW_KEY_ESCAPE:
+        if(action == GLFW_PRESS) {
+          host.city_map.close();
+          host.resume_key = key;
+        }
+        break;
+      case GLFW_KEY_EQUAL:
+      case GLFW_KEY_KP_ADD:
+        host.city_map.zoom(1);
+        break;
+      case GLFW_KEY_MINUS:
+      case GLFW_KEY_KP_SUBTRACT:
+        host.city_map.zoom(-1);
+        break;
+      case GLFW_KEY_LEFT:
+        host.city_map.pan({-pan_step, 0});
+        break;
+      case GLFW_KEY_RIGHT:
+        host.city_map.pan({pan_step, 0});
+        break;
+      case GLFW_KEY_UP:
+        host.city_map.pan({0, -pan_step});
+        break;
+      case GLFW_KEY_DOWN:
+        host.city_map.pan({0, pan_step});
+        break;
+      case GLFW_KEY_HOME:
+        host.city_map.fit();
+        break;
+      }
+      return;
+    }
+    if(key == GLFW_KEY_F12 && action == GLFW_PRESS && !host.options.capturing_key()) {
+      host.city_map.open();
+      host.single_step = false;
+      host.primary_held = host.secondary_held = false;
+      host.resume_key = key;
+      glfwSetInputMode(window, GLFW_CURSOR, host.cursor_mode(false));
       return;
     }
     if(host.options.active) {
@@ -1235,26 +1296,26 @@ auto main(int const argc, char const *const argv[])->int {
     }
     if(!host.player.lifecycle.crashing) {
 #ifndef NDEBUG
-    if(key == GLFW_KEY_K && action == GLFW_PRESS && host.developer_cheats && host.combat) {
-      host.combat->eliminate_active_enemies(host.clock);
-      return;
-    }
-#endif // NDEBUG
-    if(key == GLFW_KEY_Z && action == GLFW_PRESS && host.freeze_enabled) {
-      host.player.toggle_freeze();
-      return;
-    }
-    if(key == GLFW_KEY_X && action == GLFW_PRESS && host.front && host.front->level_skip_enabled()
-      && !(darker::game::has_player_flag(host.player.lifecycle.flags, darker::game::player_flag::dead))) {
-      // B926 restores C610 into C81E and requests the ordinary successful mission exit
-      if(modifiers & GLFW_MOD_SHIFT) {
-        if(!host.front->nightmare_selected()) host.exit_requested = session_exit::previous;
+      if(key == GLFW_KEY_K && action == GLFW_PRESS && host.developer_cheats && host.combat) {
+        host.combat->eliminate_active_enemies(host.clock);
         return;
       }
-      host.hangar.return_site = host.hangar.next_return_site;
-      host.exit_requested = session_exit::completed;
-      return;
-    }
+#endif // NDEBUG
+      if(key == GLFW_KEY_Z && action == GLFW_PRESS && host.freeze_enabled) {
+        host.player.toggle_freeze();
+        return;
+      }
+      if(key == GLFW_KEY_X && action == GLFW_PRESS && host.front && host.front->level_skip_enabled()
+        && !(darker::game::has_player_flag(host.player.lifecycle.flags, darker::game::player_flag::dead))) {
+        // B926 restores C610 into C81E and requests the ordinary successful mission exit
+        if(modifiers & GLFW_MOD_SHIFT) {
+          if(!host.front->nightmare_selected()) host.exit_requested = session_exit::previous;
+          return;
+        }
+        host.hangar.return_site = host.hangar.next_return_site;
+        host.exit_requested = session_exit::completed;
+        return;
+      }
     }
     if(!host.joystick_dispatch) key = host.options.values.controls.command_key(key);
     if(key == GLFW_KEY_UNKNOWN) return;
@@ -1355,22 +1416,32 @@ auto main(int const argc, char const *const argv[])->int {
     opl_name == "dosbox" ? darker::audio::fm_backend::dosbox : darker::audio::fm_backend::nuked};
   glfwSetCharCallback(window.get(), [](GLFWwindow *window, unsigned int code){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
-    if(host.front && !host.options.active) host.front->character(code);
+    if(host.front && !host.options.active && !host.city_map.active) host.front->character(code);
   });
   glfwSetScrollCallback(window.get(), [](GLFWwindow *const window, double, double const amount){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
-    if(!host.focused || !host.mouse_enabled || !host.options.active) return;
+    if(!host.focused || !host.mouse_enabled) return;
+    if(host.city_map.active) {
+      host.city_map.zoom(amount, cursor_pixels(*window));
+      return;
+    }
+    if(!host.options.active) return;
     host.options.wheel(amount > 0 ? -1 : amount < 0 ? 1 : 0);
   });
   glfwSetCursorPosCallback(window.get(), [](GLFWwindow *const window, double const x, double const y){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
-    if(!host.focused || !host.mouse_enabled || (!host.options.active && (!host.front || !host.front->active()))) return;
+    if(!host.focused || !host.mouse_enabled) return;
+    if(host.city_map.active) {
+      host.city_map.point(cursor_pixels(*window));
+      return;
+    }
+    if(!host.options.active && (!host.front || !host.front->active())) return;
     int width{0};
     int height{0};
     glfwGetWindowSize(window, &width, &height);
     int pixels_width{0};
     int pixels_height{0};
-      glfwGetFramebufferSize(window, &pixels_width, &pixels_height);
+    glfwGetFramebufferSize(window, &pixels_width, &pixels_height);
     auto const viewport{framework::render::fit_viewport(pixels_width, pixels_height, framework::render::display_layout::width, framework::render::display_layout::height)};
     if(width > 0 && height > 0 && viewport.width > 0 && viewport.height > 0) {
       int const column{static_cast<int>((x * pixels_width / width - viewport.x) * 320 / viewport.width)};
@@ -1384,7 +1455,16 @@ auto main(int const argc, char const *const argv[])->int {
   });
   glfwSetMouseButtonCallback(window.get(), [](GLFWwindow *window, int button, int action, int){
     auto &host{*static_cast<flight_host*>(glfwGetWindowUserPointer(window))};
-    if(!host.focused || !host.mouse_enabled || (!host.options.active && (!host.front || !host.front->active())) || button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
+    if(!host.focused || !host.mouse_enabled) return;
+    if(host.city_map.active) {
+      if(button == GLFW_MOUSE_BUTTON_LEFT) {
+        host.city_map.point(cursor_pixels(*window));
+        host.city_map.drag(action == GLFW_PRESS);
+        host.menu_mouse_consumed = true;
+      }
+      return;
+    }
+    if((!host.options.active && (!host.front || !host.front->active())) || button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
     int width{0};
     int height{0};
     double x{0};
@@ -1393,7 +1473,7 @@ auto main(int const argc, char const *const argv[])->int {
     glfwGetCursorPos(window, &x, &y);
     int pixels_width{0};
     int pixels_height{0};
-      glfwGetFramebufferSize(window, &pixels_width, &pixels_height);
+    glfwGetFramebufferSize(window, &pixels_width, &pixels_height);
     auto const viewport{framework::render::fit_viewport(pixels_width, pixels_height, framework::render::display_layout::width, framework::render::display_layout::height)};
     if(width > 0 && height > 0 && viewport.width > 0 && viewport.height > 0) {
       int const column{static_cast<int>((x * pixels_width / width - viewport.x) * 320 / viewport.width)};
@@ -1480,10 +1560,11 @@ auto main(int const argc, char const *const argv[])->int {
   auto next_frame{std::chrono::steady_clock::now()};
   bool pause_reported{false};
   bool options_were_active{false};
+  bool map_was_active{false};
   std::optional<darker::presentation::preferences> preview_settings;
   std::vector<framework::render::rgba_pixel> options_output;
 #ifndef NDEBUG
-  unsigned int constexpr maximum_capture_startup_frames{60000}; // approximately sixteen minutes of simulated presentation time
+  unsigned int constexpr maximum_capture_startup_frames{60000};                // approximately sixteen minutes of simulated presentation time
   unsigned int capture_startup_frames{0};
 #endif // NDEBUG
   while(!glfwWindowShouldClose(window.get())) {
@@ -1516,7 +1597,7 @@ auto main(int const argc, char const *const argv[])->int {
     host.joystick = std::move(sample);
     host.options.joystick_status = host.joystick;
     host.joystick_buttons.update(host.joystick, host.focused);
-    int const joystick_context{host.options.active ? 1 : host.front && host.front->active() ? 2 : host.paused ? 3 : 0};
+    int const joystick_context{host.city_map.active ? 4 : host.options.active ? 1 : host.front && host.front->active() ? 2 : host.paused ? 3 : 0};
     if(joystick_context != host.joystick_context || settings_changed) {
       host.joystick_buttons.suppress();
       host.joystick_context = joystick_context;
@@ -1527,7 +1608,7 @@ auto main(int const argc, char const *const argv[])->int {
       key_callback(window.get(), key, 0, GLFW_RELEASE, 0);
       host.joystick_dispatch = false;
     }};
-    if(host.focused && host.options.capturing_button()) {
+    if(host.focused && !host.city_map.active && host.options.capturing_button()) {
       for(unsigned int button{0}; button < host.joystick.buttons.size(); ++button) {
         if(host.joystick_buttons.pushed(static_cast<int>(button))) {
           host.options.capture_button(static_cast<int>(button));
@@ -1535,7 +1616,7 @@ auto main(int const argc, char const *const argv[])->int {
           break;
         }
       }
-    } else if(host.focused && !host.options.active) {
+    } else if(host.focused && !host.options.active && !host.city_map.active) {
       auto const &bindings{host.options.values.joystick.buttons};
       if(joystick_context == 2) {
         // Retain fire-button acceptance in the original front end, without
@@ -1682,6 +1763,30 @@ auto main(int const argc, char const *const argv[])->int {
       world_output.swap(resized_output);
       display_width = render_width;
       display_height = render_height;
+    }
+    if(host.city_map.active || map_was_active) {
+      // Modal map time never reaches the mission or presentation clocks. Preserve an existing pause/options screen.
+      previous_interrupts = interrupts;
+      if(host.city_map.active) {
+        if(!map_was_active && audio_device) audio.publish({});
+        int width{0};
+        int height{0};
+        glfwGetFramebufferSize(window.get(), &width, &height);
+        if(width > 0 && height > 0) {
+          host.city_map.resize(width, height);
+          presenter.present(host.city_map.draw(font), width, height);
+        }
+        glfwSetWindowTitle(window.get(), "Darker - city reference map (F12 / Escape to return)");
+      } else {
+        pause_reported = false;
+        host.mouse_started = false;
+        host.player.controls.bank.previous_mouse = 0;
+        host.player.controls.pitch.previous_mouse = 0;
+        glfwSetInputMode(window.get(), GLFW_CURSOR, host.cursor_mode(!host.briefing && !host.paused && !host.options.active));
+      }
+      if(!host.city_map.active && !presenting_front) render(host.clock, false);
+      map_was_active = host.city_map.active;
+      continue;
     }
     if(host.options.active || options_were_active) {
       auto const &settings{host.options.values};

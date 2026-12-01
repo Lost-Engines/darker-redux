@@ -399,7 +399,21 @@ target_link_libraries(darker_game PUBLIC darker_maths)
 target_include_directories(darker_game PUBLIC src)
 configure_first_party(darker_game)
 
+add_custom_command(
+  OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/reference_map_data.cpp"
+  COMMAND "${CMAKE_COMMAND}"
+    "-DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/assets/Darker_Map_DOS_EN_City-Reference-Map.jpg"
+    "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/reference_map_data.cpp"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_map.cmake"
+  DEPENDS assets/Darker_Map_DOS_EN_City-Reference-Map.jpg cmake/embed_map.cmake
+  VERBATIM
+)
+
 add_library(darker_presentation STATIC
+  "${CMAKE_CURRENT_BINARY_DIR}/reference_map_data.cpp"
+  src/presentation/reference_map.cpp
+  src/presentation/reference_map.h
+  src/presentation/reference_map_data.h
   src/input/joystick_options.cpp
   src/input/joystick_options.h
   src/input/joystick.cpp
@@ -416,7 +430,7 @@ add_library(darker_presentation STATIC
   src/presentation/front_end.h
 )
 target_include_directories(darker_presentation PUBLIC src)
-target_link_libraries(darker_presentation PUBLIC darker_game darker_graphics darker_resources PRIVATE glfw Boost::program_options)
+target_link_libraries(darker_presentation PUBLIC darker_game darker_graphics darker_resources PRIVATE glfw Boost::program_options darker_jpeg)
 configure_first_party(darker_presentation)
 
 add_executable(darker src/main.cpp src/debug/capture_session.cpp)
@@ -525,6 +539,7 @@ if(BUILD_TESTING)
     tests/camera_test.cpp
     tests/flight_camera_test.cpp
     tests/options_menu_test.cpp
+    tests/reference_map_test.cpp
     tests/sky_ground_test.cpp
     tests/screen_primitives_test.cpp
     tests/near_clip_test.cpp

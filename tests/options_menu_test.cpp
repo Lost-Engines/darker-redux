@@ -104,6 +104,12 @@ TEST_CASE("Display preferences round-trip and reject malformed values", "[option
   saved.automatic_resolution = true;
   darker::presentation::write_preferences(path, saved);
   CHECK(darker::presentation::read_preferences(path) == saved);
+  {
+    std::ofstream output{path, std::ios::app};
+    output << "bind.left=301\n";                                             // Previously allowed F12 binding.
+  }
+  saved.controls.keys[0] = -1;
+  CHECK(darker::presentation::read_preferences(path) == saved);                // Keep every other saved preference.
   for(auto const legacy : {"width=853\nheight=479\n", "height=479\nwidth=853\n"}) {
     {
       std::ofstream output{path};
@@ -157,6 +163,8 @@ TEST_CASE("Control bindings preserve defaults and report conflicting assignments
   CHECK(menu.capturing_key());
   CHECK_FALSE(menu.notice.empty());
   menu.capture_key(299);                                                       // F10 stays available regardless of bindings.
+  CHECK(menu.capturing_key());
+  menu.capture_key(301);                                                       // F12 is reserved for the paused city map.
   CHECK(menu.capturing_key());
   menu.capture_key('J');
   CHECK_FALSE(menu.capturing_key());

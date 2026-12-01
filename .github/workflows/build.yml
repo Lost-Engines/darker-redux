@@ -5,6 +5,8 @@ on:
     branches: [master]
     paths: &build_paths
       - 'src/**'
+      - 'assets/**'
+      - '!assets/**/*.md'
       - 'tests/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
@@ -53,7 +55,7 @@ jobs:
               base=$(git hash-object -t tree /dev/null)
             fi
             git cat-file -e "${base}^{tree}"
-            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src vectorstorm CMakeLists.txt cmake ':!cmake/package.cmake'; then
+            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src assets vectorstorm CMakeLists.txt cmake ':!assets/**/*.md' ':!cmake/package.cmake'; then
               release=true
             fi
           fi

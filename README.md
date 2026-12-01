@@ -4,6 +4,8 @@ An enhanced version of the Lost Engines [faithful C++ reconstruction of Darker](
 
 Explore the reverse engineering, maps and models at [Lost Engines](https://lostengines.com/darker).
 
+Keep the [original city reference map](assets/Darker_Map_DOS_EN_City-Reference-Map.jpg) handy: briefings refer to its named locations. Press **F12** in-game to pause and open the map. Use the wheel or **+ / -** to zoom, drag or use the arrow keys to pan, and **Home** to fit the whole map. **F12** or **Escape** returns to the game. The map is built into the executable.
+
 ## Getting started
 
 The original game's data files are required to run this.  Darker is considered abandonware at this point, and images of the original media are widely available: https://archive.org/details/darker-cdrom/ or https://www.myabandonware.com/game/darker-2dn#download.  If you wish to provide your own data files, just pass the `--data-dir` commandline argument.
@@ -22,7 +24,7 @@ Then run `./darker`, or double-click `darker.exe` on Windows. You can also suppl
 
 An installation in the working directory takes precedence over the per-user default. Saves use the original `DARKER.SAV` alongside the selected packs, allowing interoperability with DOSBox. Run one version at a time when sharing saves.
 
-Read the downloaded manual and keep the city map handy: the briefings expect you to find named locations. Use `--help` for command-line options. Music defaults to `soundblaster_awe32`; `--music=roland-lapc` selects the enhanced LAPC-I arrangement described below.
+Read the downloaded manual for the original controls and flight instructions. Use `--help` for command-line options. Music defaults to `soundblaster_awe32`; `--music=roland-lapc` selects the enhanced LAPC-I arrangement described below.
 
 For prerequisites and build commands, see the [original project's build instructions](https://github.com/Lost-Engines/darker-cpp#building-the-source-code). The same commands apply here.
 

@@ -1,0 +1,1 @@
+The original Darker city reference map, obtained from [My Abandonware](https://d1.xp.myabandonware.com/f/m49o/Darker_Map_DOS_EN_City-Reference-Map.jpg). The JPEG is included unchanged; the original artwork remains its creators' work.

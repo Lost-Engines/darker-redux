@@ -159,6 +159,8 @@ preferences read_preferences(std::filesystem::path const &path) {
   }
   // Older preference files only stored fixed dimensions; preserve that choice.
   if(saved_dimensions && !saved_resolution_mode) result.automatic_resolution = false;
+  // F12 became the city-map shortcut; retain other preferences from older versions.
+  std::ranges::replace(result.controls.keys, GLFW_KEY_F12, GLFW_KEY_UNKNOWN);
   if(!result.valid()) throw std::runtime_error{"Preferences are outside supported ranges"};
   return result;
 }

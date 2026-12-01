@@ -43,6 +43,15 @@ FetchContent_Declare(nuked_sc55
   URL_HASH SHA256=241cf3ebc1022ce5a519d42b6c318e3c8a8359994e7598227d5e4af050542a76
   SOURCE_SUBDIR unused_upstream_build
 )
+FetchContent_Declare(stb
+  URL https://codeload.github.com/nothings/stb/tar.gz/6b5799bae8a1fe3792691ef4b72ae26434c3e799
+  URL_HASH SHA256=87e9ecd2d2e0cb8fa35bf5a93ea6ca3999595ea4f0a4738ed1aac0a34cbd4da9
+  SOURCE_SUBDIR unused_upstream_build
+)
+FetchContent_MakeAvailable(stb)
+add_library(darker_jpeg STATIC "${PROJECT_SOURCE_DIR}/cmake/stb_image.c")
+target_include_directories(darker_jpeg SYSTEM PUBLIC "${stb_SOURCE_DIR}")
+
 FetchContent_MakeAvailable(nuked_sc55)
 FetchContent_MakeAvailable(glfw miniaudio nuked_opl3 dosbox_opl tinysoundfont munt)
 if(APPLE)
