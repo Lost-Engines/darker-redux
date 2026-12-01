@@ -51,11 +51,12 @@ jobs:
           release=false
           if [[ "$EVENT" == push && "$GITHUB_REF" == refs/heads/master ]]; then
             base="$BEFORE"
-            if [[ "$base" == 0000000000000000000000000000000000000000 ]]; then
-              base=$(git hash-object -t tree /dev/null)
+            # Force-pushes can leave BEFORE outside the history fetched by checkout.
+            if [[ -z "$base" ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              echo "Previous push commit is unavailable; checking the complete source tree."
+              base=$(git hash-object -w -t tree /dev/null)
             fi
-            git cat-file -e "${base}^{tree}"
-            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src assets vectorstorm CMakeLists.txt cmake ':!assets/**/*.md' ':!cmake/package.cmake'; then
+            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src assets vectorstorm CMakeLists.txt cmake ':(exclude,glob)assets/**/*.md' ':!cmake/package.cmake'; then
               release=true
             fi
           fi
