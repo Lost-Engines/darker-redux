@@ -138,10 +138,10 @@ TEST_CASE("The particle pool is larger by default and honours a configured limit
     effect_system effects{limit};
     for(unsigned int cloud{0}; cloud < 6; ++cloud) {
       effects.spawn(0x75d4, {
-      .column{static_cast<uint16_t>(cloud * 256)},
-      .row{0},
-      .height{1000},
-    }, 0);
+        .column{static_cast<uint16_t>(cloud * 256)},
+        .row{0},
+        .height{1000},
+      }, 0);
     }
     REQUIRE(effects.emitters.size() == limit);
     CHECK(effects.emitters.back().position.column == 5 * 256);

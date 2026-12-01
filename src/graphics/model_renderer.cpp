@@ -165,7 +165,7 @@ private:
       workspace.vertices[cursor] = project_vertex(result, screen_origin, focal_length);
     }
     workspace.camera_vertices[cursor] = result;
-    on_ground[cursor] = false; // animated/interpolated vertices are not static ground light spill
+    on_ground[cursor] = false;                                                 // animated/interpolated vertices are not static ground light spill
     defined[cursor++] = true;
   }
 
@@ -249,11 +249,11 @@ public:
         break;
       case model_opcode::disc:
         {
-          auto const source{byte(position)};
-          // Fountain lamps use fixed white (27), unlike their tinted reflections.
-          // Give these lamps full-strength luminous shading without tying them to beacon power.
-          uint8_t constexpr fountain_lamp_colour{27};
-          auto const index{colour(source, source == fountain_lamp_colour)};
+        auto const source{byte(position)};
+        // Fountain lamps use fixed white (27), unlike their tinted reflections.
+        // Give these lamps full-strength luminous shading without tying them to beacon power.
+        uint8_t constexpr fountain_lamp_colour{27};
+        auto const index{colour(source, source == fountain_lamp_colour)};
         auto const radius{word(position)};
         if(cursor == 0) throw std::invalid_argument{"Model disc has no preceding vertex"};
         --cursor;
@@ -261,9 +261,9 @@ public:
         auto const depth{path == model_path::near_clipped ? signed_word(centre.depth >> render_geometry::fraction_bits) : last_depth};
         if(path == model_path::near_clipped && depth < render_geometry::near_depth) break;
         if(depth == 0) throw std::domain_error{"Model disc has zero depth"};
-          auto const point{path == model_path::near_clipped ? project_vertex(centre, screen_origin, focal_length) : workspace.vertices[cursor]};
-          auto const projected_radius{static_cast<unsigned int>(radius * (focal_length / render_geometry::focal_length) / static_cast<render_geometry::coordinate_bits>(depth))};
-          draw_disc(target, {point.x, point.y}, std::max(projected_radius, minimum_disc_radius), index, viewport);
+        auto const point{path == model_path::near_clipped ? project_vertex(centre, screen_origin, focal_length) : workspace.vertices[cursor]};
+        auto const projected_radius{static_cast<unsigned int>(radius * (focal_length / render_geometry::focal_length) / static_cast<render_geometry::coordinate_bits>(depth))};
+        draw_disc(target, {point.x, point.y}, std::max(projected_radius, minimum_disc_radius), index, viewport);
       }
         break;
       case model_opcode::line:
@@ -280,8 +280,8 @@ public:
           bool const left_inside{left.depth >= render_geometry::near_depth_fixed};
           bool const right_inside{right.depth >= render_geometry::near_depth_fixed};
           if(!left_inside && !right_inside) break;
-            first = left_inside ? project_vertex(left, screen_origin, focal_length) : near_intersection(right, left, screen_origin, focal_length);
-            last = right_inside ? project_vertex(right, screen_origin, focal_length) : near_intersection(left, right, screen_origin, focal_length);
+          first = left_inside ? project_vertex(left, screen_origin, focal_length) : near_intersection(right, left, screen_origin, focal_length);
+          last = right_inside ? project_vertex(right, screen_origin, focal_length) : near_intersection(left, right, screen_origin, focal_length);
         } else {
           first = workspace.vertices[a];
           last = workspace.vertices[b];
@@ -403,23 +403,23 @@ public:
         unsigned int const count{static_cast<unsigned int>(opcode == model_opcode::flat_polygon || opcode == model_opcode::shaded_polygon ? byte(position) : shaded ? std::to_underlying(opcode) - 12 : std::to_underlying(opcode)) + 1};
         auto const source_colour{byte(position)};
         auto const index{colour(source_colour)};
-          bool ground_face{colours.ground_light_blend != nullptr};
+        bool ground_face{colours.ground_light_blend != nullptr};
         vec2<int> first_ground{};
         vec2<int> previous_ground{};
-          int64_t ground_area{0};
+        int64_t ground_area{0};
         for(unsigned int i{0}; i < count; ++i) {
           auto const source{byte(position)};
           if(!defined[source]) throw std::invalid_argument{"Model face references an undefined vertex"};
-            if(ground_face) {
-              ground_face = on_ground[source];
-              auto const &point{workspace.ground_vertices[source]};
+          if(ground_face) {
+            ground_face = on_ground[source];
+            auto const &point{workspace.ground_vertices[source]};
             if(i == 0) {
               first_ground = vec2<int>{point};
             } else {
               ground_area += int64_t{previous_ground.x} * point.y - int64_t{previous_ground.y} * point.x;
             }
-              previous_ground = vec2<int>{point};
-            }
+            previous_ground = vec2<int>{point};
+          }
           if(path == model_path::near_clipped) {
             workspace.camera_face[i] = workspace.camera_vertices[source];
           } else {
@@ -439,18 +439,18 @@ public:
             }
           }
         }
-          ground_area += int64_t{previous_ground.x} * first_ground.y - int64_t{previous_ground.y} * first_ground.x;
-          // Positive authored XY winding faces upward (model Z points down).
-          auto const *blend{ground_face && ground_area > 0 ? colours.ground_light_blend : nullptr};
+        ground_area += int64_t{previous_ground.x} * first_ground.y - int64_t{previous_ground.y} * first_ground.x;
+        // Positive authored XY winding faces upward (model Z points down).
+        auto const *blend{ground_face && ground_area > 0 ? colours.ground_light_blend : nullptr};
         if(shaded && shading == model_shading::gouraud) {
           auto const projected_count{path == model_path::near_clipped
               ? clip_near_shaded_polygon(std::span{workspace.camera_face}.first(count), std::span{workspace.vertex_shades}.first(count), screen_origin, workspace.shaded_face, focal_length) : count};
-            draw_gouraud_polygon(target, std::span{workspace.shaded_face}.first(projected_count), viewport, colours.fog, blend);
+          draw_gouraud_polygon(target, std::span{workspace.shaded_face}.first(projected_count), viewport, colours.fog, blend);
           break;
         }
         auto const projected_count{path == model_path::near_clipped
             ? clip_near_polygon(std::span{workspace.camera_face}.first(count), screen_origin, workspace.face, focal_length) : count};
-          draw_flat_polygon(target, std::span{workspace.face}.first(projected_count), index, viewport, blend);
+        draw_flat_polygon(target, std::span{workspace.face}.first(projected_count), index, viewport, blend);
       }
         break;
       case model_opcode::skip_back_facing:
@@ -464,7 +464,7 @@ public:
         if(path == model_path::near_clipped) {
           std::array const triangle{workspace.camera_vertices[indices[0]], workspace.camera_vertices[indices[1]], workspace.camera_vertices[indices[2]]};
           std::array<screen_vertex, 6> clipped{};
-            auto const count{clip_near_polygon(triangle, screen_origin, clipped, focal_length)};
+          auto const count{clip_near_polygon(triangle, screen_origin, clipped, focal_length)};
           hidden = count == 0 || back_facing(clipped[0], clipped[1], clipped[2]);
         } else {
           hidden = back_facing(vertex(indices[0]), vertex(indices[1]), vertex(indices[2]));
@@ -476,7 +476,7 @@ public:
         {
         auto const threshold{byte(position)};
         auto const skip{byte(position)};
-          if(distance_high < threshold) position += skip;
+        if(distance_high < threshold) position += skip;
       }
         break;
       default:

@@ -611,7 +611,7 @@ void mission_combat::advance(player_flight &player, city_map &cells, resources::
           .row{aim.position.row},
           .height{aim.height}
         };
-          bool const linked{building_has_damage_link(cell, bank, damage_mask)};
+        bool const linked{building_has_damage_link(cell, bank, damage_mask)};
         if(!linked) {
           target.clear();
         } else if(caero) {

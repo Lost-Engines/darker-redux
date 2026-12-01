@@ -28,7 +28,7 @@ enum class camera_subject {
 };
 
 struct flight_camera {
-  maths::angle_precision precision{maths::angle_precision::full}; // original mode supports native reference verification
+  maths::angle_precision precision{maths::angle_precision::full};              // original mode supports native reference verification
   camera_mode mode{camera_mode::cockpit};
   uint8_t distance_step{1};
   uint16_t distance{0x8000};

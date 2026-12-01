@@ -212,24 +212,24 @@ size_t city_renderer::draw(framework::render::indexed_surface target, resources:
         // 2F35 admits effects through the same wrapping coordinate window as moving objects
         if(!within_object_window(view, emitter.position)) continue;
         auto const place_emitter{[&](std::optional<world_image> const image){
-        auto const placement{place_model(basis, camera, {
-          .column{emitter.position.column},
-          .row{emitter.position.row},
-          .height{std::bit_cast<int16_t>(static_cast<uint16_t>(-emitter.position.height))}
+          auto const placement{place_model(basis, camera, {
+            .column{emitter.position.column},
+            .row{emitter.position.row},
+            .height{std::bit_cast<int16_t>(static_cast<uint16_t>(-emitter.position.height))}
           }, image)};
-        items.push_back({
-          .placement{placement},
-          .emitter{&emitter},
-          .phase{*phase}
-        });
+          items.push_back({
+            .placement{placement},
+            .emitter{&emitter},
+            .phase{*phase}
+          });
         }};
         if(view.radius <= scene_limits::native_surface_radius_cells || (view.underground && !view.unrestricted_visibility)) {
           place_emitter(std::nullopt);
         } else {
           visit_world_images(camera_column, camera_row,
-          emitter.position.column >> maths::world_format::cell_fraction_bits,
-          emitter.position.row >> maths::world_format::cell_fraction_bits, view.radius, place_emitter);
-      }
+            emitter.position.column >> maths::world_format::cell_fraction_bits,
+            emitter.position.row >> maths::world_format::cell_fraction_bits, view.radius, place_emitter);
+        }
       }
     }};
     append(particles->effects.trails);
@@ -245,9 +245,9 @@ size_t city_renderer::draw(framework::render::indexed_surface target, resources:
       place_object(std::nullopt);
     } else {
       visit_world_images(camera_column, camera_row,
-      object.pose.position.column >> maths::world_format::cell_fraction_bits,
-      object.pose.position.row >> maths::world_format::cell_fraction_bits, view.radius, place_object);
-  }
+        object.pose.position.column >> maths::world_format::cell_fraction_bits,
+        object.pose.position.row >> maths::world_format::cell_fraction_bits, view.radius, place_object);
+    }
   }
   order_city_models(items);
   for(auto const &item : items) {

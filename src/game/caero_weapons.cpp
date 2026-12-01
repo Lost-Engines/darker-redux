@@ -175,11 +175,11 @@ caero_fire_result fire_caero_weapon(projectile_pool &pool, caero_energy_state &e
     } else if(selection == caero_weapon::dual_launch_follow_up) next_selection = caero_weapon::dual_launch_capsule;
   }
   auto *shot{pool.launch({
-      .definition{definition},
-      .emitter{request.emitter},
-      .model_token{request.model},
-      .clock{request.clock},
-      .lifetime{lifetime},
+    .definition{definition},
+    .emitter{request.emitter},
+    .model_token{request.model},
+    .clock{request.clock},
+    .lifetime{lifetime},
     .target_token{target},
   })};
   // self-guidance retains Chargeable's spin, charge-dependent speed and lifetime damage

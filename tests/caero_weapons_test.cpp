@@ -438,7 +438,7 @@ TEST_CASE("Diffuser controls follow actual building impacts and preserve manual 
     SECTION("Manual gas reselection never restarts the existing smoke") {
       REQUIRE(combat.effects.emitters.size() == gas_emitters);
       auto const first_smoke_start{combat.effects.emitters.front().start};
-      combat.secondary_weapon = 5;                                              // same assignment as pressing the weapon selection key
+      combat.secondary_weapon = 5;                                             // same assignment as pressing the weapon selection key
       step();
       REQUIRE(combat.secondary_weapon == std::to_underlying(caero_weapon::diffuser_gas));
       impact(fire(true));
@@ -523,9 +523,9 @@ TEST_CASE("Real Diffuser hits prime two buildings and retain the detonator betwe
   std::array<uint16_t, 2> constexpr targets{0x1717, 0x1a1a};
   for(auto const cell : targets) {
     cells[game::packed_cell_reference{cell}.index()] = {
-    .type{76},
-    .state{game::city_cell::permitted_target},
-  };
+      .type{76},
+      .state{game::city_cell::permitted_target},
+    };
   }
   game::player_flight player;
   auto &craft{std::get<game::caero_flight_state>(player.craft)};
@@ -587,7 +587,7 @@ TEST_CASE("Real Diffuser hits prime two buildings and retain the detonator betwe
     CHECK(cells[game::packed_cell_reference{target}.index()].state & game::delphi_damage_bit);
     CHECK_FALSE(combat.diffuser.find(target));
     CHECK(combat.secondary_weapon == std::to_underlying(target == targets.front() ? game::caero_weapon::diffuser_trigger : game::caero_weapon::diffuser_gas));
-    CHECK(combat.target.token == game::weapon_target::no_target);               // the destroyed roof loses its ring on the impact frame
+    CHECK(combat.target.token == game::weapon_target::no_target);              // the destroyed roof loses its ring on the impact frame
   }
 }
 
@@ -629,7 +629,7 @@ TEST_CASE("Destroyed authorised buildings no longer acquire or retain target rin
     step(clock);
     CHECK(combat.target.token == game::weapon_target::no_target);
   }
-  CHECK(cell.state & game::city_cell::permitted_target);                        // historical authorisation remains saved
+  CHECK(cell.state & game::city_cell::permitted_target);                       // historical authorisation remains saved
 }
 
 TEST_CASE("Combat remembers Dual Launch pairing and clears it before projectile reuse", "[game][weapons][dual-launch][integration]") {
